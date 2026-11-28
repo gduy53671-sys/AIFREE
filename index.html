@@ -1,0 +1,1389 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Assistant - Bảo Duy & Minh Trí</title>
+    <!-- Tải Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tải Font Google: Quicksand & Plus Jakarta Sans & JetBrains Mono cho giao diện dễ thương, hiện đại -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+    <!-- Tải Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Tải Marked.js để render Markdown (Code blocks, bảng, danh sách...) mượt mà -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        cute: ['"Quicksand"', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    colors: {
+                        cream: '#FAF9F6',
+                        pastelMint: '#E8F6F3',
+                        pastelMintDark: '#48B89F',
+                        pastelPink: '#FDF0F5',
+                        pastelPinkDark: '#E87A9F',
+                        pastelLavender: '#F2EFFB',
+                        pastelLavenderDark: '#8B74D6',
+                        softSlate: '#334155',
+                    },
+                    boxShadow: {
+                        'soft': '0 10px 30px -5px rgba(139, 116, 214, 0.08)',
+                        'cute': '0 8px 20px -4px rgba(72, 184, 159, 0.15)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Tối ưu hiệu năng mượt mà, không lag */
+        * {
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: #FAF9F6;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(232, 246, 243, 0.8) 0px, transparent 50%),
+                radial-gradient(at 100% 0%, rgba(253, 240, 245, 0.8) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(242, 239, 251, 0.8) 0px, transparent 50%);
+            background-attachment: fixed;
+            color: #334155;
+        }
+
+        /* Thanh cuộn tinh tế, nhẹ nhàng */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94A3B8;
+        }
+
+        /* Hiệu ứng xuất hiện nhẹ nhàng */
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-4px); }
+        }
+        .animate-float {
+            animation: floatSlow 3.5s ease-in-out infinite;
+        }
+
+        @keyframes fadeInScale {
+            from { opacity: 0; transform: scale(0.96) translateY(6px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .msg-animate {
+            animation: fadeInScale 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Định dạng nội dung Markdown trong tin nhắn AI */
+        .markdown-body p {
+            margin-bottom: 0.65rem;
+            line-height: 1.65;
+        }
+        .markdown-body p:last-child {
+            margin-bottom: 0;
+        }
+        .markdown-body h1, .markdown-body h2, .markdown-body h3 {
+            font-family: 'Quicksand', sans-serif;
+            font-weight: 700;
+            color: #1E293B;
+            margin-top: 1rem;
+            margin-bottom: 0.5rem;
+        }
+        .markdown-body h1 { font-size: 1.25rem; }
+        .markdown-body h2 { font-size: 1.125rem; }
+        .markdown-body h3 { font-size: 1rem; }
+        .markdown-body ul {
+            list-style-type: disc;
+            padding-left: 1.35rem;
+            margin-bottom: 0.65rem;
+        }
+        .markdown-body ol {
+            list-style-type: decimal;
+            padding-left: 1.35rem;
+            margin-bottom: 0.65rem;
+        }
+        .markdown-body li {
+            margin-bottom: 0.25rem;
+            line-height: 1.6;
+        }
+        .markdown-body strong {
+            color: #0F172A;
+            font-weight: 600;
+        }
+        .markdown-body code:not(pre code) {
+            background-color: #F1F5F9;
+            color: #D946EF;
+            padding: 0.15rem 0.4rem;
+            border-radius: 0.4rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85em;
+        }
+        .markdown-body pre {
+            background-color: #1E293B;
+            color: #F8FAFC;
+            padding: 0.9rem 1rem;
+            border-radius: 0.85rem;
+            overflow-x: auto;
+            margin: 0.75rem 0;
+            position: relative;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            line-height: 1.5;
+        }
+        .markdown-body blockquote {
+            border-left: 3px solid #8B74D6;
+            background-color: #F8FAFC;
+            padding: 0.5rem 0.9rem;
+            border-radius: 0 0.5rem 0.5rem 0;
+            color: #475569;
+            margin: 0.65rem 0;
+        }
+        .markdown-body table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 0.75rem 0;
+            font-size: 0.9rem;
+            border-radius: 0.5rem;
+            overflow: hidden;
+        }
+        .markdown-body th, .markdown-body td {
+            border: 1px solid #E2E8F0;
+            padding: 0.5rem 0.75rem;
+            text-align: left;
+        }
+        .markdown-body th {
+            background-color: #F1F5F9;
+            font-weight: 600;
+        }
+
+        /* Hiệu ứng chấm nhảy khi AI đang suy nghĩ */
+        .typing-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background-color: #8B74D6;
+            animation: typingBounce 1.4s infinite ease-in-out both;
+        }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes typingBounce {
+            0%, 80%, 100% { transform: scale(0.4); opacity: 0.4; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-pastelLavender selection:text-pastelLavenderDark">
+
+    <!-- ==================== 1. POPUP CHÀO MỪNG & BẢN QUYỀN ==================== -->
+    <div id="welcomeModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/35 backdrop-blur-sm transition-opacity duration-300">
+        <div class="bg-white/95 backdrop-blur-md w-full max-w-lg rounded-3xl shadow-2xl border border-white p-6 sm:p-8 relative overflow-hidden msg-animate">
+            <!-- Trang trí góc pastel nhẹ -->
+            <div class="absolute -top-12 -right-12 w-36 h-36 bg-pastelPink rounded-full opacity-70 pointer-events-none"></div>
+            <div class="absolute -bottom-12 -left-12 w-36 h-36 bg-pastelMint rounded-full opacity-70 pointer-events-none"></div>
+
+            <div class="relative z-10">
+                <!-- Header Icon dễ thương -->
+                <div class="flex flex-col items-center text-center mb-5">
+                    <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-pastelMint via-pastelLavender to-pastelPink flex items-center justify-center shadow-cute mb-3 animate-float border border-white">
+                        <span class="text-3xl">✨🤖</span>
+                    </div>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-pastelLavender text-pastelLavenderDark mb-2">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Phiên bản AI Thế Hệ Mới
+                    </span>
+                    <h2 class="font-cute text-xl sm:text-2xl font-bold text-slate-800 leading-snug">
+                        Bảo Duy và Minh Trí chúc bạn sử dụng AI của chúng tôi vui vẻ! 🌸
+                    </h2>
+                </div>
+
+                <!-- Bố cục chia 2 thẻ thông tin đẹp mắt -->
+                <div class="space-y-3 mb-5">
+                    <!-- Thẻ 1: Mua API Key -->
+                    <div class="p-4 rounded-2xl bg-gradient-to-r from-pastelPink/80 to-rose-50/70 border border-rose-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="flex items-start gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-white flex items-center justify-center text-rose-500 shadow-sm shrink-0 mt-0.5">
+                                <i data-lucide="key-round" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <p class="text-xs font-semibold uppercase tracking-wider text-rose-500 mb-0.5">Mua API Key Gemini</p>
+                                <p class="text-sm font-medium text-slate-700">
+                                    Liên hệ Zép lào (Zalo): <strong class="text-slate-900 font-bold text-base">0979486810</strong>
+                                </p>
+                                <p class="text-xs text-slate-500 mt-0.5">Hỗ trợ cấp key nhanh chóng, sử dụng ổn định không giới hạn giờ</p>
+                            </div>
+                        </div>
+                        <button onclick="copyZaloNumber()" id="copyZaloBtn" class="shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-rose-500 text-rose-600 hover:text-white border border-rose-200 text-xs font-semibold transition-all shadow-sm active:scale-95">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            <span>Copy SĐT</span>
+                        </button>
+                    </div>
+
+                    <!-- Thẻ 2: Lấy API Key miễn phí trên Google AI Studio -->
+                    <div class="p-4 rounded-2xl bg-gradient-to-r from-pastelMint/80 to-teal-50/70 border border-teal-100 flex items-start gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-white flex items-center justify-center text-teal-600 shadow-sm shrink-0 mt-0.5">
+                            <i data-lucide="sparkles" class="w-5 h-5"></i>
+                        </div>
+                        <div class="flex-1">
+                            <p class="text-xs font-semibold uppercase tracking-wider text-teal-600 mb-0.5">Lấy API Key Miễn Phí</p>
+                            <p class="text-sm text-slate-700 leading-relaxed">
+                                Nếu bạn chưa có key, có thể tự tạo API Key Gemini miễn phí trên Google AI Studio tại: 
+                                <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-teal-700 font-bold underline hover:text-teal-800">aistudio.google.com/apikey</a>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Checkbox không hiển thị lại trong ngày + Nút bắt đầu -->
+                <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2 border-t border-slate-100">
+                    <label class="flex items-center gap-2.5 cursor-pointer select-none group">
+                        <input type="checkbox" id="dontShowTodayCheckbox" class="w-4 h-4 rounded-md border-slate-300 text-pastelLavenderDark focus:ring-pastelLavenderDark cursor-pointer">
+                        <span class="text-xs sm:text-sm text-slate-600 group-hover:text-slate-800 transition-colors">Không hiển thị thông báo này trong ngày hôm nay</span>
+                    </label>
+                    <button onclick="closeWelcomeModal()" class="w-full sm:w-auto px-6 py-2.5 rounded-2xl bg-gradient-to-r from-pastelLavenderDark to-indigo-500 hover:opacity-95 text-white font-cute font-bold text-sm shadow-md shadow-indigo-200 transition-all active:scale-95">
+                        Bắt đầu ngay ✨
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 2. MODAL NHẬP & KIỂM TRA GEMINI API KEY ==================== -->
+    <div id="ipKeyModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/35 backdrop-blur-sm">
+        <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-slate-100 p-6 relative msg-animate">
+            <button onclick="toggleIpKeyModal(false)" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 transition-colors">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-12 h-12 rounded-2xl bg-pastelLavender flex items-center justify-center text-pastelLavenderDark">
+                    <i data-lucide="shield-check" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h3 class="font-cute text-lg font-bold text-slate-800">Cài Đặt Gemini API Key</h3>
+                    <p class="text-xs text-slate-500">Lưu trực tiếp trên trình duyệt • Sử dụng không giới hạn thời gian</p>
+                </div>
+            </div>
+
+            <!-- Trạng thái Key hiện tại -->
+            <div id="modalKeyStatusBox" class="mb-4 p-3.5 rounded-2xl bg-slate-50 border border-slate-100 text-xs">
+                <!-- Cập nhật động bằng JS -->
+            </div>
+
+            <!-- Form nhập API Key -->
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nhập Google Gemini API Key của bạn:</label>
+                    <div class="relative">
+                        <input type="password" id="ipKeyInput" placeholder="Dán mã bắt đầu bằng AQ. hoặc AIza..." 
+                            class="w-full pl-4 pr-20 py-3 rounded-2xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-pastelLavenderDark focus:ring-2 focus:ring-pastelLavender outline-none text-sm font-mono transition-all">
+                        <div class="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                            <button type="button" onclick="toggleKeyVisibility()" title="Hiện/Ẩn mã" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg">
+                                <i data-lucide="eye" id="eyeIcon" class="w-4 h-4"></i>
+                            </button>
+                            <button type="button" onclick="pasteIpKey()" title="Dán mã" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg">
+                                <i data-lucide="clipboard-paste" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button id="saveKeyBtn" onclick="verifyAndSaveApiKey()" class="flex-1 py-3 rounded-2xl bg-gradient-to-r from-pastelMintDark to-teal-500 hover:opacity-95 disabled:opacity-50 text-white font-cute font-bold text-sm shadow-cute transition-all active:scale-98 flex items-center justify-center gap-2">
+                        <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                        <span id="saveKeyBtnText">Kiểm Tra & Lưu API Key</span>
+                    </button>
+                    <button id="deleteKeyBtn" onclick="removeApiKey()" title="Xóa API Key hiện tại" class="hidden shrink-0 px-3.5 py-3 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-bold transition-all active:scale-95">
+                        Xóa Key
+                    </button>
+                </div>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-slate-100 text-center text-xs text-slate-500 space-y-1.5">
+                <p>Mua API Key liên hệ Zép lào: <strong class="text-rose-500 cursor-pointer hover:underline" onclick="copyZaloNumber()">0979486810</strong></p>
+                <p>Hoặc lấy API Key miễn phí tại: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-teal-600 font-semibold hover:underline">Google AI Studio (aistudio.google.com/apikey)</a></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TOAST THÔNG BÁO NHẸ NHÀNG ==================== -->
+    <div id="toastContainer" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2"></div>
+
+    <!-- ==================== 3. THANH HEADER ==================== -->
+    <header class="sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-slate-200/60 px-3 sm:px-6 py-2.5">
+        <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <!-- Logo & Tên AI -->
+            <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-pastelMint via-pastelLavender to-pastelPink flex items-center justify-center shadow-sm border border-white">
+                    <span class="text-xl">🐰</span>
+                </div>
+                <div>
+                    <div class="flex items-center gap-1.5">
+                        <h1 class="font-cute font-bold text-base sm:text-lg text-slate-800 tracking-tight">Mochi AI</h1>
+                        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-pastelMint text-teal-700">GEMINI</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 hidden sm:block">Bản quyền: Bảo Duy & Minh Trí</p>
+                </div>
+            </div>
+
+            <!-- Khu vực Trạng thái Kết Nối Gemini API, Nút cài đặt Key & Tài khoản -->
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <!-- Hiển thị trạng thái kết nối Gemini API -->
+                <div id="apiStatusBadge" onclick="toggleIpKeyModal(true)" class="cursor-pointer flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-2xl bg-slate-100/90 hover:bg-slate-200/70 border border-slate-200/60 transition-all">
+                    <span id="statusDot" class="w-2 h-2 rounded-full bg-rose-400"></span>
+                    <div class="flex flex-col">
+                        <span class="text-[10px] font-medium text-slate-400 leading-none hidden sm:block">Trạng thái API</span>
+                        <span id="apiStatusText" class="text-[11px] sm:text-xs font-bold text-rose-500 leading-tight sm:mt-0.5">Chưa nhập API Key</span>
+                    </div>
+                </div>
+
+                <!-- Nút mở modal nhập/đổi API Key -->
+                <button onclick="toggleIpKeyModal(true)" class="flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-pastelLavender hover:bg-pastelLavenderDark text-pastelLavenderDark hover:text-white font-cute font-bold text-xs sm:text-sm transition-all shadow-sm active:scale-95">
+                    <i data-lucide="key" class="w-4 h-4"></i>
+                    <span class="hidden md:inline" id="headerKeyBtnLabel">Nhập API Key</span>
+                </button>
+
+                <!-- Khu vực Đăng nhập / Hồ sơ người dùng -->
+                <div id="authHeaderArea">
+                    <!-- Nút khi chưa đăng nhập -->
+                    <button id="headerLoginBtn" onclick="toggleAuthModal(true)" class="flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-gradient-to-r from-pastelPinkDark to-rose-400 hover:opacity-95 text-white font-cute font-bold text-xs sm:text-sm transition-all shadow-sm active:scale-95">
+                        <i data-lucide="user-circle-2" class="w-4 h-4"></i>
+                        <span>Đăng nhập</span>
+                    </button>
+
+                    <!-- Pill hiển thị khi đã đăng nhập -->
+                    <div id="headerUserProfile" class="hidden relative">
+                        <button onclick="toggleUserDropdown()" class="flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200/80 shadow-2xs transition-all active:scale-95">
+                            <div id="headerUserAvatar" class="w-7 h-7 rounded-xl bg-gradient-to-tr from-pastelPink to-pastelLavender flex items-center justify-center text-xs font-bold text-slate-700 overflow-hidden">
+                                🧸
+                            </div>
+                            <span id="headerUserName" class="text-xs font-cute font-bold text-slate-700 max-w-[85px] sm:max-w-[110px] truncate">Bạn</span>
+                            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400"></i>
+                        </button>
+
+                        <!-- Menu thả xuống của tài khoản -->
+                        <div id="userDropdownMenu" class="hidden absolute right-0 mt-2 w-56 rounded-2xl bg-white shadow-xl border border-slate-100 p-2 z-40 msg-animate">
+                            <div class="px-3 py-2 border-b border-slate-100 mb-1">
+                                <p id="dropdownUserName" class="text-xs font-bold text-slate-800 truncate">Người dùng</p>
+                                <p id="dropdownUserEmail" class="text-[11px] text-slate-400 truncate">user@example.com</p>
+                                <span id="dropdownProviderBadge" class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-pastelMint text-teal-700">Tài khoản Google</span>
+                            </div>
+                            <button onclick="logoutUser()" class="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-colors">
+                                <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                                <span>Đăng xuất tài khoản</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Nút xem lại thông báo bản quyền -->
+                <button onclick="openWelcomeModalForce()" title="Thông tin bản quyền & Liên hệ" class="p-2 rounded-2xl bg-pastelPink/70 hover:bg-pastelPink text-rose-500 transition-all active:scale-95">
+                    <i data-lucide="info" class="w-4 h-4"></i>
+                </button>
+
+                <!-- Nút xóa đoạn chat -->
+                <button onclick="clearChat()" title="Làm mới cuộc trò chuyện" class="p-2 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-500 transition-all active:scale-95">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== MODAL ĐĂNG NHẬP / ĐĂNG KÝ (GOOGLE, FACEBOOK, EMAIL) ==================== -->
+    <div id="authModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/35 backdrop-blur-sm">
+        <div class="bg-white/95 backdrop-blur-md w-full max-w-md rounded-3xl shadow-2xl border border-white p-6 sm:p-7 relative overflow-hidden msg-animate">
+            <!-- Trang trí góc pastel -->
+            <div class="absolute -top-10 -left-10 w-32 h-32 bg-pastelMint rounded-full opacity-60 pointer-events-none"></div>
+            <div class="absolute -bottom-10 -right-10 w-32 h-32 bg-pastelPink rounded-full opacity-60 pointer-events-none"></div>
+
+            <button onclick="toggleAuthModal(false)" class="absolute top-4 right-4 z-20 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 transition-colors">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+
+            <div class="relative z-10">
+                <!-- Tiêu đề -->
+                <div class="text-center mb-5">
+                    <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-tr from-pastelPink via-pastelLavender to-pastelMint flex items-center justify-center shadow-sm mb-2.5 border border-white">
+                        <span class="text-2xl">🐰✨</span>
+                    </div>
+                    <h3 id="authModalTitle" class="font-cute text-xl font-bold text-slate-800">Chào mừng bạn đến với Mochi AI</h3>
+                    <p id="authModalSubtitle" class="text-xs text-slate-500 mt-1">Đăng nhập để cá nhân hóa trải nghiệm trò chuyện cùng AI</p>
+                </div>
+
+                <!-- Đăng nhập nhanh qua Google & Facebook -->
+                <div class="space-y-2.5 mb-4">
+                    <button type="button" onclick="openSocialLoginPrompt('Google')" class="w-full py-2.5 px-4 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-cute font-bold text-sm shadow-2xs flex items-center justify-center gap-3 transition-all active:scale-98">
+                        <!-- Google SVG Icon -->
+                        <svg class="w-5 h-5" viewBox="0 0 24 24">
+                            <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5z"/>
+                            <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.7-.2-2.5H12v4.8h6.5c-.3 1.5-1.1 2.8-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.8z"/>
+                            <path fill="#FBBC05" d="M5.3 14.8c-.2-.7-.4-1.5-.4-2.3s.2-1.6.4-2.3L1.6 7.4C.6 9.4 0 11.6 0 14s.6 4.6 1.6 6.6l3.7-2.8z"/>
+                            <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5l-3.7 2.8C3.5 21.4 7.4 24 12 24z"/>
+                        </svg>
+                        <span>Tiếp tục với Google</span>
+                    </button>
+
+                    <button type="button" onclick="openSocialLoginPrompt('Facebook')" class="w-full py-2.5 px-4 rounded-2xl bg-[#1877F2] hover:bg-[#166FE5] text-white font-cute font-bold text-sm shadow-sm flex items-center justify-center gap-3 transition-all active:scale-98">
+                        <!-- Facebook SVG Icon -->
+                        <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
+                            <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+                        </svg>
+                        <span>Tiếp tục với Facebook</span>
+                    </button>
+                </div>
+
+                <!-- Khung xác nhận tên/email nhanh khi bấm Google hoặc Facebook -->
+                <div id="socialQuickBox" class="hidden mb-4 p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5 msg-animate">
+                    <div class="flex items-center justify-between">
+                        <span id="socialQuickTitle" class="text-xs font-bold text-slate-700">Kết nối tài khoản Google</span>
+                        <button type="button" onclick="closeSocialQuickBox()" class="text-[11px] text-slate-400 hover:text-slate-600">Hủy</button>
+                    </div>
+                    <input type="text" id="socialNameInput" placeholder="Tên hiển thị của bạn (VD: Minh Anh)" class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs outline-none focus:border-pastelLavenderDark">
+                    <input type="email" id="socialEmailInput" placeholder="Email tài khoản (VD: minhanh@gmail.com)" class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs outline-none focus:border-pastelLavenderDark">
+                    <button type="button" onclick="confirmSocialLogin()" class="w-full py-2 rounded-xl bg-gradient-to-r from-pastelMintDark to-teal-500 text-white font-cute font-bold text-xs shadow-sm active:scale-98">
+                        Xác nhận đăng nhập ✨
+                    </button>
+                </div>
+
+                <!-- Đường kẻ phân cách -->
+                <div class="relative flex py-2 items-center mb-3">
+                    <div class="flex-grow border-t border-slate-200"></div>
+                    <span class="flex-shrink mx-3 text-[11px] font-medium text-slate-400 uppercase">Hoặc dùng Email</span>
+                    <div class="flex-grow border-t border-slate-200"></div>
+                </div>
+
+                <!-- Form Đăng nhập / Đăng ký bằng Email -->
+                <form id="emailAuthForm" onsubmit="handleEmailAuthSubmit(event)" class="space-y-3">
+                    <div id="registerNameField" class="hidden">
+                        <input type="text" id="authFullName" placeholder="Tên hiển thị của bạn" 
+                            class="w-full px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-pastelLavenderDark outline-none text-sm transition-all">
+                    </div>
+                    <div>
+                        <input type="email" id="authEmail" required placeholder="Nhập địa chỉ Email của bạn" 
+                            class="w-full px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-pastelLavenderDark outline-none text-sm transition-all">
+                    </div>
+                    <div>
+                        <input type="password" id="authPassword" required placeholder="Mật khẩu (từ 6 ký tự trở lên)" 
+                            class="w-full px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-pastelLavenderDark outline-none text-sm transition-all">
+                    </div>
+
+                    <button type="submit" id="emailAuthSubmitBtn" class="w-full py-3 rounded-2xl bg-gradient-to-r from-pastelLavenderDark to-indigo-500 hover:opacity-95 text-white font-cute font-bold text-sm shadow-md shadow-indigo-200/70 transition-all active:scale-98">
+                        Đăng nhập ngay
+                    </button>
+                </form>
+
+                <!-- Chuyển đổi qua lại giữa Đăng nhập và Đăng ký -->
+                <p class="mt-4 text-center text-xs text-slate-500">
+                    <span id="authSwitchText">Bạn chưa có tài khoản?</span>
+                    <button type="button" onclick="toggleAuthFormMode()" id="authSwitchBtn" class="text-pastelLavenderDark font-bold hover:underline ml-1">Đăng ký miễn phí</button>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 4. THANH CHỌN CHẾ ĐỘ (5 CHẾ ĐỘ CHUYÊN BIỆT) ==================== -->
+    <div class="bg-white/50 backdrop-blur-sm border-b border-slate-200/50 py-2.5 px-3 sm:px-6">
+        <div class="max-w-5xl mx-auto">
+            <div class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar" id="modeSelector">
+                <button onclick="setMode('chat')" data-mode="chat" class="mode-btn shrink-0 flex items-center gap-2 px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-cute font-bold transition-all">
+                    <span>💬</span> Trò chuyện tự do
+                </button>
+                <button onclick="setMode('study')" data-mode="study" class="mode-btn shrink-0 flex items-center gap-2 px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-cute font-bold transition-all">
+                    <span>📚</span> Học tập
+                </button>
+                <button onclick="setMode('coding')" data-mode="coding" class="mode-btn shrink-0 flex items-center gap-2 px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-cute font-bold transition-all">
+                    <span>💻</span> Lập trình
+                </button>
+                <button onclick="setMode('writing')" data-mode="writing" class="mode-btn shrink-0 flex items-center gap-2 px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-cute font-bold transition-all">
+                    <span>✍️</span> Viết văn
+                </button>
+                <button onclick="setMode('slides')" data-mode="slides" class="mode-btn shrink-0 flex items-center gap-2 px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-cute font-bold transition-all">
+                    <span>📊</span> Tạo Slide
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 5. KHU VỰC HIỂN THỊ CHAT CHÍNH ==================== -->
+    <main class="flex-1 w-full max-w-4xl mx-auto px-3 sm:px-6 py-4 flex flex-col overflow-hidden">
+        
+        <!-- Banner cảnh báo nếu chưa nhập Gemini API Key -->
+        <div id="expiredBanner" class="hidden mb-4 p-4 rounded-3xl bg-gradient-to-r from-rose-50 to-pastelPink border border-rose-200/80 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-sm">
+            <div class="flex items-center gap-3 text-center sm:text-left">
+                <div class="w-10 h-10 rounded-2xl bg-white flex items-center justify-center text-rose-500 shrink-0 shadow-sm">
+                    <i data-lucide="key-round" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h4 class="font-cute font-bold text-sm text-rose-700">Chưa kết nối Google Gemini API Key</h4>
+                    <p class="text-xs text-rose-600/90 mt-0.5">Vui lòng nhập API Key (bắt đầu bằng <strong>AQ.</strong> hoặc <strong>AIza...</strong>) để bắt đầu trò chuyện. Liên hệ Zép lào <strong>0979486810</strong> hoặc lấy miễn phí trên Google AI Studio.</p>
+                </div>
+            </div>
+            <button onclick="toggleIpKeyModal(true)" class="shrink-0 px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-cute font-bold text-xs shadow-sm transition active:scale-95">
+                Nhập API Key ngay
+            </button>
+        </div>
+
+        <!-- Danh sách tin nhắn -->
+        <div id="chatContainer" class="flex-1 overflow-y-auto space-y-4 pr-1 pb-4">
+            <!-- Tin nhắn chào mừng ban đầu của AI sẽ được render tự động -->
+        </div>
+
+        <!-- Gợi ý câu hỏi nhanh (Quick Prompts) thay đổi theo từng chế độ -->
+        <div class="mt-2 mb-3">
+            <div class="flex items-center gap-1.5 text-[11px] font-medium text-slate-400 mb-1.5 px-1">
+                <i data-lucide="sparkles" class="w-3 h-3 text-pastelLavenderDark"></i>
+                <span>Gợi ý hỏi nhanh cho chế độ <strong id="currentModeLabel" class="text-slate-600">Trò chuyện tự do</strong>:</span>
+            </div>
+            <div id="quickPromptsContainer" class="flex items-center gap-2 overflow-x-auto pb-1">
+                <!-- Render động bằng JS -->
+            </div>
+        </div>
+
+        <!-- Thanh nhập liệu gửi tin nhắn -->
+        <div class="bg-white/95 backdrop-blur-md rounded-3xl shadow-soft border border-slate-200/80 p-2 flex items-end gap-2 transition-all focus-within:border-pastelLavenderDark focus-within:ring-4 focus-within:ring-pastelLavender/50">
+            <textarea id="userInput" rows="1" placeholder="Hỏi Mochi AI bất cứ điều gì bạn muốn..." 
+                class="flex-1 max-h-36 bg-transparent border-0 focus:ring-0 outline-none resize-none py-2.5 px-3 text-sm text-slate-700 placeholder:text-slate-400 leading-relaxed"></textarea>
+            
+            <button id="sendBtn" onclick="handleSendMessage()" class="shrink-0 w-10 h-10 rounded-2xl bg-gradient-to-tr from-pastelLavenderDark to-indigo-500 hover:opacity-95 disabled:opacity-40 text-white flex items-center justify-center shadow-md shadow-indigo-200/60 transition-all active:scale-90">
+                <i data-lucide="send-horizontal" class="w-4 h-4"></i>
+            </button>
+        </div>
+
+        <!-- Footer bản quyền tinh tế -->
+        <footer class="mt-2.5 text-center">
+            <p class="text-[11px] text-slate-400 font-medium">
+                © Bản quyền thuộc về <span class="text-slate-600 font-semibold">Bảo Duy & Minh Trí</span> • Hỗ trợ Zép lào: <span class="text-rose-500 font-semibold cursor-pointer hover:underline" onclick="copyZaloNumber()">0979486810</span>
+            </p>
+        </footer>
+    </main>
+
+    <script>
+        // ==================== CẤU HÌNH & BIẾN TOÀN CỤC ====================
+        const STORAGE_KEYS = {
+            HIDE_WELCOME_DATE: 'bdmt_hide_welcome_date',
+            GEMINI_API_KEY: 'bdmt_gemini_api_key',
+            USER_SESSION: 'bdmt_user_session',
+            USERS_DB: 'bdmt_users_db'
+        };
+
+        let currentMode = 'chat';
+        let isGenerating = false;
+        let chatHistory = [];
+        let isRegisterMode = false;
+        let pendingSocialProvider = 'Google';
+
+        // Cấu hình 5 chế độ chuyên biệt
+        const MODES_CONFIG = {
+            chat: {
+                name: 'Trò chuyện tự do',
+                colorClass: 'bg-pastelLavender text-pastelLavenderDark border-purple-200',
+                welcomeMsg: 'Chào bạn! Mình là **Mochi AI** (phát triển bởi **Bảo Duy & Minh Trí**) 🌸 Bạn muốn hỏi gì hôm nay? Mình sẵn sàng giải đáp mọi thắc mắc của bạn!',
+                systemPrompt: 'Bạn là Mochi AI, một trợ lý ảo thông minh, thân thiện, dễ thương và nhiệt tình do Bảo Duy và Minh Trí phát triển. Hãy trả lời mọi câu hỏi của người dùng một cách chính xác, tự nhiên, dễ hiểu bằng tiếng Việt, trình bày rõ ràng với định dạng Markdown.',
+                prompts: [
+                    'Hôm nay nên ăn gì vừa ngon vừa rẻ?',
+                    'Kể cho mình một câu chuyện cười ngắn dễ thương',
+                    'Gợi ý 5 thói quen tốt giúp mỗi ngày vui vẻ hơn',
+                    'Giải thích vì sao bầu trời có màu xanh?'
+                ]
+            },
+            study: {
+                name: 'Học tập',
+                colorClass: 'bg-pastelMint text-teal-700 border-teal-200',
+                welcomeMsg: 'Chế độ **Học tập 📚** đã sẵn sàng! Mình có thể giúp bạn giải bài tập, tóm tắt kiến thức, dịch thuật, ôn thi và giải thích các khái niệm khó một cách dễ hiểu nhất.',
+                systemPrompt: 'Bạn là gia sư AI tận tâm, sư phạm xuất sắc. Khi giải bài tập hoặc giảng bài, hãy trình bày từng bước logic, rõ ràng, giải thích bản chất vấn đề dễ hiểu và đưa ví dụ minh họa trực quan bằng tiếng Việt.',
+                prompts: [
+                    'Giải thích định lý Pytago và cho ví dụ dễ hiểu',
+                    'Tóm tắt những ý chính của tác phẩm Vợ Nhặt',
+                    'Lập thời gian biểu ôn thi hiệu quả trong 1 tuần',
+                    'Phân biệt thì Hiện tại hoàn thành và Quá khứ đơn'
+                ]
+            },
+            coding: {
+                name: 'Lập trình',
+                colorClass: 'bg-sky-50 text-sky-700 border-sky-200',
+                welcomeMsg: 'Chế độ **Lập trình 💻** đã bật! Bạn cần viết code, sửa lỗi (debug), tối ưu thuật toán hay xây dựng website/ứng dụng? Cứ gửi yêu cầu cho mình nhé!',
+                systemPrompt: 'Bạn là một Senior Software Engineer giàu kinh nghiệm. Hãy viết code sạch, tối ưu, có chú thích chi tiết bằng tiếng Việt, giải thích rõ cách hoạt động và luôn đặt mã nguồn trong các khối code Markdown chuẩn xác.',
+                prompts: [
+                    'Viết hàm Python kiểm tra số nguyên tố tối ưu',
+                    'Tạo giao diện nút bấm CSS có hiệu ứng hover đẹp mắt',
+                    'Giải thích sự khác nhau giữa var, let và const trong JS',
+                    'Viết truy vấn SQL lấy top 5 khách hàng mua nhiều nhất'
+                ]
+            },
+            writing: {
+                name: 'Viết văn',
+                colorClass: 'bg-pastelPink text-rose-700 border-rose-200',
+                welcomeMsg: 'Chế độ **Viết văn ✍️** đã sẵn sàng! Mình có thể hỗ trợ bạn viết bài văn nghị luận, miêu tả, viết truyện ngắn, email chuyên nghiệp hay caption mạng xã hội thật cảm xúc.',
+                systemPrompt: 'Bạn là một nhà văn và biên tập viên ngôn ngữ tinh tế. Hãy sáng tác nội dung giàu cảm xúc, từ ngữ trau chuốt, mạch lạc, đúng văn phong yêu cầu và có bố cục mở - thân - kết hài hòa bằng tiếng Việt.',
+                prompts: [
+                    'Viết đoạn văn nghị luận về lòng biết ơn (khoảng 200 chữ)',
+                    'Viết một bức thư cảm ơn thầy cô nhân ngày 20/11',
+                    'Gợi ý 10 caption đăng ảnh hoàng hôn thật chill và ý nghĩa',
+                    'Viết mở bài hay cho bài phân tích bài thơ Tây Tiến'
+                ]
+            },
+            slides: {
+                name: 'Tạo Slide',
+                colorClass: 'bg-amber-50 text-amber-700 border-amber-200',
+                welcomeMsg: 'Chế độ **Tạo Slide 📊** đã kích hoạt! Hãy cho mình biết chủ đề bài thuyết trình, mình sẽ thiết kế dàn ý từng Slide chi tiết kèm nội dung ngắn gọn và gợi ý hình ảnh minh họa.',
+                systemPrompt: 'Bạn là chuyên gia thiết kế bài thuyết trình (PowerPoint/Canva). Khi người dùng yêu cầu tạo slide, hãy chia cấu trúc rõ ràng từng Slide (Slide 1, Slide 2...), mỗi slide gồm: Tiêu đề, Các gạch đầu dòng nội dung súc tích (dưới 40 chữ/slide), Gợi ý hình ảnh/biểu đồ minh họa, và Lời dẫn thuyết trình (Speaker Notes).',
+                prompts: [
+                    'Tạo dàn ý 7 Slide thuyết trình về Bảo vệ môi trường xanh',
+                    'Thiết kế Slide giới thiệu bản thân ấn tượng khi phỏng vấn',
+                    'Làm nội dung 6 Slide về Lợi ích của Trí tuệ nhân tạo (AI)',
+                    'Tạo cấu trúc Slide báo cáo kế hoạch kinh doanh quán cà phê'
+                ]
+            }
+        };
+
+        // ==================== KHỞI TẠO KHI TẢI TRANG ====================
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            checkWelcomePopup();
+            updateAuthUI();
+            updateApiStatusUI();
+            setMode('chat', false);
+            setupTextareaAutoResize();
+
+            // Đóng dropdown tài khoản khi click ra ngoài
+            document.addEventListener('click', (e) => {
+                const profileBox = document.getElementById('headerUserProfile');
+                const dropdown = document.getElementById('userDropdownMenu');
+                if (profileBox && dropdown && !profileBox.contains(e.target)) {
+                    dropdown.classList.add('hidden');
+                }
+            });
+        });
+
+        // ==================== HỆ THỐNG ĐĂNG NHẬP (GOOGLE / FACEBOOK / EMAIL) ====================
+        function getCurrentUser() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEYS.USER_SESSION);
+                return raw ? JSON.parse(raw) : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function saveUserSession(userObj) {
+            localStorage.setItem(STORAGE_KEYS.USER_SESSION, JSON.stringify(userObj));
+            updateAuthUI();
+        }
+
+        function updateAuthUI() {
+            const user = getCurrentUser();
+            const loginBtn = document.getElementById('headerLoginBtn');
+            const userProfile = document.getElementById('headerUserProfile');
+
+            if (user && user.name) {
+                loginBtn.classList.add('hidden');
+                userProfile.classList.remove('hidden');
+
+                const initial = user.name.trim().charAt(0).toUpperCase();
+                const avatarEl = document.getElementById('headerUserAvatar');
+                avatarEl.textContent = initial;
+
+                if (user.provider === 'Google') {
+                    avatarEl.className = 'w-7 h-7 rounded-xl bg-gradient-to-tr from-amber-100 to-rose-100 flex items-center justify-center text-xs font-bold text-rose-600';
+                } else if (user.provider === 'Facebook') {
+                    avatarEl.className = 'w-7 h-7 rounded-xl bg-[#1877F2] flex items-center justify-center text-xs font-bold text-white';
+                } else {
+                    avatarEl.className = 'w-7 h-7 rounded-xl bg-gradient-to-tr from-pastelMint to-pastelLavender flex items-center justify-center text-xs font-bold text-indigo-700';
+                }
+
+                document.getElementById('headerUserName').textContent = user.name;
+                document.getElementById('dropdownUserName').textContent = user.name;
+                document.getElementById('dropdownUserEmail').textContent = user.email || 'Thành viên Mochi AI';
+                document.getElementById('dropdownProviderBadge').textContent = `Đăng nhập qua ${user.provider || 'Email'}`;
+            } else {
+                loginBtn.classList.remove('hidden');
+                userProfile.classList.add('hidden');
+            }
+        }
+
+        function toggleAuthModal(show) {
+            const modal = document.getElementById('authModal');
+            if (show) {
+                closeSocialQuickBox();
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            } else {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        function toggleUserDropdown() {
+            const menu = document.getElementById('userDropdownMenu');
+            menu.classList.toggle('hidden');
+        }
+
+        function toggleAuthFormMode() {
+            isRegisterMode = !isRegisterMode;
+            const nameField = document.getElementById('registerNameField');
+            const title = document.getElementById('authModalTitle');
+            const submitBtn = document.getElementById('emailAuthSubmitBtn');
+            const switchText = document.getElementById('authSwitchText');
+            const switchBtn = document.getElementById('authSwitchBtn');
+
+            if (isRegisterMode) {
+                nameField.classList.remove('hidden');
+                document.getElementById('authFullName').required = true;
+                title.textContent = 'Tạo tài khoản Mochi AI';
+                submitBtn.textContent = 'Đăng ký tài khoản';
+                switchText.textContent = 'Đã có tài khoản rồi?';
+                switchBtn.textContent = 'Đăng nhập ngay';
+            } else {
+                nameField.classList.add('hidden');
+                document.getElementById('authFullName').required = false;
+                title.textContent = 'Chào mừng bạn đến với Mochi AI';
+                submitBtn.textContent = 'Đăng nhập ngay';
+                switchText.textContent = 'Bạn chưa có tài khoản?';
+                switchBtn.textContent = 'Đăng ký miễn phí';
+            }
+        }
+
+        function openSocialLoginPrompt(provider) {
+            pendingSocialProvider = provider;
+            const box = document.getElementById('socialQuickBox');
+            const title = document.getElementById('socialQuickTitle');
+            const emailInput = document.getElementById('socialEmailInput');
+
+            title.textContent = provider === 'Google' 
+                ? '🔵 Kết nối tài khoản Google của bạn' 
+                : '🔷 Kết nối tài khoản Facebook của bạn';
+            emailInput.placeholder = provider === 'Google' 
+                ? 'Nhập Gmail của bạn (VD: ban@gmail.com)' 
+                : 'Nhập Email hoặc SĐT Facebook';
+
+            box.classList.remove('hidden');
+            document.getElementById('socialNameInput').focus();
+        }
+
+        function closeSocialQuickBox() {
+            document.getElementById('socialQuickBox').classList.add('hidden');
+        }
+
+        function confirmSocialLogin() {
+            const nameVal = document.getElementById('socialNameInput').value.trim();
+            const emailVal = document.getElementById('socialEmailInput').value.trim();
+
+            if (!nameVal) {
+                showToast(`Vui lòng nhập tên hiển thị ${pendingSocialProvider} của bạn! ⚠️`);
+                return;
+            }
+
+            const defaultEmail = pendingSocialProvider === 'Google' 
+                ? `${nameVal.toLowerCase().replace(/\s+/g, '')}@gmail.com` 
+                : `${nameVal.toLowerCase().replace(/\s+/g, '')}@facebook.com`;
+
+            saveUserSession({
+                name: nameVal,
+                email: emailVal || defaultEmail,
+                provider: pendingSocialProvider
+            });
+
+            document.getElementById('socialNameInput').value = '';
+            document.getElementById('socialEmailInput').value = '';
+            closeSocialQuickBox();
+            toggleAuthModal(false);
+            showToast(`Chào mừng ${nameVal}! Đã đăng nhập qua ${pendingSocialProvider} 🎉`);
+        }
+
+        function handleEmailAuthSubmit(e) {
+            e.preventDefault();
+            const email = document.getElementById('authEmail').value.trim().toLowerCase();
+            const password = document.getElementById('authPassword').value;
+            const fullName = document.getElementById('authFullName').value.trim();
+
+            if (password.length < 6) {
+                showToast('Mật khẩu cần có ít nhất 6 ký tự nhé! ⚠️');
+                return;
+            }
+
+            let usersDb = [];
+            try {
+                usersDb = JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS_DB) || '[]');
+            } catch (err) {
+                usersDb = [];
+            }
+
+            if (isRegisterMode) {
+                if (!fullName) {
+                    showToast('Vui lòng nhập tên hiển thị của bạn! ⚠️');
+                    return;
+                }
+                if (usersDb.some(u => u.email === email)) {
+                    showToast('Email này đã được đăng ký, hãy chuyển sang Đăng nhập nhé! ⚠️');
+                    return;
+                }
+                const newUser = { name: fullName, email, password, provider: 'Email' };
+                usersDb.push(newUser);
+                localStorage.setItem(STORAGE_KEYS.USERS_DB, JSON.stringify(usersDb));
+                saveUserSession({ name: fullName, email, provider: 'Email' });
+                toggleAuthModal(false);
+                showToast(`Đăng ký thành công! Chào mừng ${fullName} 🌸`);
+            } else {
+                const foundUser = usersDb.find(u => u.email === email && u.password === password);
+                if (!foundUser) {
+                    // Nếu chưa có trong danh sách local, kiểm tra xem email có tồn tại nhưng sai mật khẩu không
+                    if (usersDb.some(u => u.email === email)) {
+                        showToast('Mật khẩu chưa chính xác, bạn thử lại nhé! ❌');
+                        return;
+                    }
+                    showToast('Tài khoản chưa tồn tại! Hãy nhấn "Đăng ký miễn phí" bên dưới nhé 🌸');
+                    return;
+                }
+                saveUserSession({ name: foundUser.name, email: foundUser.email, provider: 'Email' });
+                toggleAuthModal(false);
+                showToast(`Chào mừng ${foundUser.name} đã quay trở lại! ✨`);
+            }
+            document.getElementById('emailAuthForm').reset();
+        }
+
+        function logoutUser() {
+            localStorage.removeItem(STORAGE_KEYS.USER_SESSION);
+            document.getElementById('userDropdownMenu').classList.add('hidden');
+            updateAuthUI();
+            showToast('Đã đăng xuất tài khoản 👋');
+        }
+
+        // ==================== 1. XỬ LÝ POPUP CHÀO MỪNG & BẢN QUYỀN ====================
+        function getTodayString() {
+            const now = new Date();
+            return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        }
+
+        function checkWelcomePopup() {
+            const hiddenDate = localStorage.getItem(STORAGE_KEYS.HIDE_WELCOME_DATE);
+            const today = getTodayString();
+            if (hiddenDate !== today) {
+                const modal = document.getElementById('welcomeModal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+        }
+
+        function openWelcomeModalForce() {
+            const modal = document.getElementById('welcomeModal');
+            const hiddenDate = localStorage.getItem(STORAGE_KEYS.HIDE_WELCOME_DATE);
+            document.getElementById('dontShowTodayCheckbox').checked = (hiddenDate === getTodayString());
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeWelcomeModal() {
+            const isChecked = document.getElementById('dontShowTodayCheckbox').checked;
+            if (isChecked) {
+                localStorage.setItem(STORAGE_KEYS.HIDE_WELCOME_DATE, getTodayString());
+            } else {
+                localStorage.removeItem(STORAGE_KEYS.HIDE_WELCOME_DATE);
+            }
+            const modal = document.getElementById('welcomeModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function copyZaloNumber() {
+            const phone = '0979486810';
+            const tempInput = document.createElement('input');
+            tempInput.value = phone;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+
+            showToast('Đã copy số Zép lào: 0979486810 📋');
+        }
+
+        // ==================== 2. HỆ THỐNG QUẢN LÝ & KIỂM TRA GEMINI API KEY ====================
+        function getSavedApiKey() {
+            return (localStorage.getItem(STORAGE_KEYS.GEMINI_API_KEY) || '').trim();
+        }
+
+        function hasValidApiKey() {
+            const key = getSavedApiKey();
+            return key.length > 10;
+        }
+
+        function updateApiStatusUI() {
+            const key = getSavedApiKey();
+            const statusTextEl = document.getElementById('apiStatusText');
+            const statusDot = document.getElementById('statusDot');
+            const headerBtnLabel = document.getElementById('headerKeyBtnLabel');
+            const expiredBanner = document.getElementById('expiredBanner');
+            const userInput = document.getElementById('userInput');
+            const sendBtn = document.getElementById('sendBtn');
+
+            if (key.length > 10) {
+                statusTextEl.textContent = 'Đã kết nối Gemini API ✓';
+                statusTextEl.classList.remove('text-rose-500');
+                statusTextEl.classList.add('text-teal-700');
+
+                statusDot.classList.remove('bg-rose-400');
+                statusDot.classList.add('bg-emerald-500');
+
+                headerBtnLabel.textContent = 'Đổi API Key';
+                expiredBanner.classList.add('hidden');
+                userInput.disabled = false;
+                userInput.placeholder = `Hỏi Mochi AI (${MODES_CONFIG[currentMode].name})...`;
+                sendBtn.disabled = isGenerating;
+            } else {
+                statusTextEl.textContent = 'Chưa nhập API Key';
+                statusTextEl.classList.remove('text-teal-700');
+                statusTextEl.classList.add('text-rose-500');
+
+                statusDot.classList.remove('bg-emerald-500');
+                statusDot.classList.add('bg-rose-400');
+
+                headerBtnLabel.textContent = 'Nhập API Key';
+                expiredBanner.classList.remove('hidden');
+                userInput.disabled = true;
+                userInput.placeholder = 'Vui lòng nhập Google Gemini API Key để trò chuyện...';
+                sendBtn.disabled = true;
+            }
+        }
+
+        function toggleIpKeyModal(show) {
+            const modal = document.getElementById('ipKeyModal');
+            if (show) {
+                updateModalKeyStatus();
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            } else {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        function updateModalKeyStatus() {
+            const box = document.getElementById('modalKeyStatusBox');
+            const deleteBtn = document.getElementById('deleteKeyBtn');
+            const activeKey = getSavedApiKey();
+
+            if (activeKey.length > 10) {
+                const maskedKey = activeKey.slice(0, 6) + '••••••••••••' + activeKey.slice(-4);
+                box.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <span class="text-teal-700 font-semibold flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Đã kết nối Gemini API ✓
+                        </span>
+                        <span class="font-mono text-slate-600 font-semibold">${maskedKey}</span>
+                    </div>
+                    <p class="text-slate-500 mt-1">Key được lưu vĩnh viễn trên thiết bị này cho đến khi bạn đổi hoặc xóa.</p>
+                `;
+                deleteBtn.classList.remove('hidden');
+            } else {
+                box.innerHTML = `
+                    <div class="flex items-center gap-2 text-rose-600 font-medium">
+                        <span>🔑 Chưa kết nối API Key. Hãy dán mã Gemini API Key của bạn bên dưới.</span>
+                    </div>
+                `;
+                deleteBtn.classList.add('hidden');
+            }
+        }
+
+        function toggleKeyVisibility() {
+            const input = document.getElementById('ipKeyInput');
+            const eyeIcon = document.getElementById('eyeIcon');
+            if (input.type === 'password') {
+                input.type = 'text';
+                eyeIcon.setAttribute('data-lucide', 'eye-off');
+            } else {
+                input.type = 'password';
+                eyeIcon.setAttribute('data-lucide', 'eye');
+            }
+            lucide.createIcons();
+        }
+
+        async function pasteIpKey() {
+            try {
+                const text = await navigator.clipboard.readText();
+                if (text) document.getElementById('ipKeyInput').value = text.trim();
+            } catch (e) {
+                showToast('Hãy nhấn Ctrl+V (hoặc dán thủ công) vào ô nhập nhé!');
+            }
+        }
+
+        async function verifyAndSaveApiKey() {
+            const rawKey = document.getElementById('ipKeyInput').value.trim();
+            if (!rawKey) {
+                showToast('Vui lòng nhập Google Gemini API Key! ⚠️');
+                return;
+            }
+            if (!rawKey.startsWith('AQ.') && !rawKey.startsWith('AIza')) {
+                showToast('Định dạng chưa đúng: API Key phải bắt đầu bằng "AQ." hoặc "AIza..." ⚠️');
+                return;
+            }
+
+            const saveBtn = document.getElementById('saveKeyBtn');
+            const saveBtnText = document.getElementById('saveKeyBtnText');
+            saveBtn.disabled = true;
+            saveBtnText.textContent = 'Đang kiểm tra kết nối...';
+
+            try {
+                // Gửi 1 request test nhẹ để xác thực key hoạt động 100%
+                await callGeminiEndpoint(
+                    rawKey,
+                    [{ role: 'user', parts: [{ text: 'Chào bạn, chỉ cần trả lời đúng chữ OK.' }] }],
+                    'Trả lời ngắn gọn.'
+                );
+
+                localStorage.setItem(STORAGE_KEYS.GEMINI_API_KEY, rawKey);
+                document.getElementById('ipKeyInput').value = '';
+                updateApiStatusUI();
+                toggleIpKeyModal(false);
+                showToast('Kết nối thành công! Đã lưu Gemini API Key ✓ 🎉');
+            } catch (error) {
+                showToast(`Lỗi xác thực Key: ${error.message}`);
+            } finally {
+                saveBtn.disabled = false;
+                saveBtnText.textContent = 'Kiểm Tra & Lưu API Key';
+            }
+        }
+
+        function removeApiKey() {
+            localStorage.removeItem(STORAGE_KEYS.GEMINI_API_KEY);
+            document.getElementById('ipKeyInput').value = '';
+            updateApiStatusUI();
+            updateModalKeyStatus();
+            showToast('Đã xóa API Key khỏi trình duyệt 🗑️');
+        }
+
+        // ==================== 3. QUẢN LÝ CHẾ ĐỘ & QUICK PROMPTS ====================
+        function setMode(modeKey, announce = true) {
+            if (!MODES_CONFIG[modeKey]) return;
+            currentMode = modeKey;
+            const config = MODES_CONFIG[modeKey];
+
+            // Cập nhật giao diện các nút Mode
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                const isSelected = btn.getAttribute('data-mode') === modeKey;
+                btn.className = `mode-btn shrink-0 flex items-center gap-2 px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-cute font-bold transition-all border ${
+                    isSelected 
+                        ? `${config.colorClass} shadow-sm scale-[1.02]` 
+                        : 'bg-white/80 hover:bg-white text-slate-600 border-slate-200/70'
+                }`;
+            });
+
+            document.getElementById('currentModeLabel').textContent = config.name;
+            if (hasValidApiKey()) {
+                document.getElementById('userInput').placeholder = `Hỏi Mochi AI (${config.name})...`;
+            }
+
+            // Render Quick Prompts tương ứng
+            const promptsContainer = document.getElementById('quickPromptsContainer');
+            promptsContainer.innerHTML = config.prompts.map(prompt => `
+                <button onclick="useQuickPrompt('${prompt.replace(/'/g, "\\'")}')" 
+                    class="shrink-0 px-3 py-1.5 rounded-xl bg-white/90 hover:bg-pastelLavender/70 border border-slate-200/80 hover:border-purple-200 text-xs text-slate-600 hover:text-pastelLavenderDark transition-all shadow-2xs">
+                    ${prompt}
+                </button>
+            `).join('');
+
+            // Nếu chưa có tin nhắn hoặc chuyển chế độ mới, thêm tin nhắn chào chế độ
+            if (chatHistory.length === 0 || announce) {
+                appendMessage('ai', config.welcomeMsg);
+            }
+        }
+
+        function useQuickPrompt(text) {
+            if (!hasValidApiKey()) {
+                toggleIpKeyModal(true);
+                showToast('Vui lòng nhập Google Gemini API Key trước khi hỏi AI nhé! 🔑');
+                return;
+            }
+            const input = document.getElementById('userInput');
+            input.value = text;
+            handleSendMessage();
+        }
+
+        function clearChat() {
+            chatHistory = [];
+            document.getElementById('chatContainer').innerHTML = '';
+            appendMessage('ai', MODES_CONFIG[currentMode].welcomeMsg);
+            showToast('Đã làm mới cuộc trò chuyện ✨');
+        }
+
+        // ==================== 4. GIAO DIỆN TIN NHẮN & GỌI GEMINI AI ====================
+        function appendMessage(sender, text, isLoading = false) {
+            const container = document.getElementById('chatContainer');
+            const msgId = 'msg-' + Date.now() + '-' + Math.random().toString(36).substr(2, 5);
+
+            const wrapper = document.createElement('div');
+            wrapper.id = msgId;
+            wrapper.className = `flex items-start gap-2.5 sm:gap-3 msg-animate ${sender === 'user' ? 'flex-row-reverse' : ''}`;
+
+            // Avatar
+            const user = getCurrentUser();
+            const userInitial = (user && user.name) ? user.name.trim().charAt(0).toUpperCase() : '🧸';
+
+            const avatar = document.createElement('div');
+            avatar.className = `w-8 h-8 sm:w-9 sm:h-9 rounded-2xl flex items-center justify-center shrink-0 shadow-sm border border-white font-cute font-bold ${
+                sender === 'user' 
+                    ? 'bg-gradient-to-tr from-pastelPink to-rose-200 text-rose-700 text-sm' 
+                    : 'bg-gradient-to-tr from-pastelMint to-pastelLavender text-base'
+            }`;
+            avatar.textContent = sender === 'user' ? userInitial : '🐰';
+
+            // Bong bóng tin nhắn
+            const bubble = document.createElement('div');
+            bubble.className = `max-w-[85%] sm:max-w-[78%] rounded-3xl px-4 py-3 text-sm shadow-sm ${
+                sender === 'user'
+                    ? 'bg-gradient-to-r from-pastelLavenderDark to-indigo-500 text-white rounded-tr-md'
+                    : 'bg-white/95 border border-slate-100 text-slate-700 rounded-tl-md markdown-body'
+            }`;
+
+            if (isLoading) {
+                bubble.innerHTML = `
+                    <div class="flex items-center gap-1.5 py-1 px-1">
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                        <span class="text-xs text-slate-400 ml-1.5 font-medium">Mochi đang suy nghĩ...</span>
+                    </div>
+                `;
+            } else if (sender === 'user') {
+                bubble.textContent = text;
+            } else {
+                bubble.innerHTML = renderMarkdownWithCopy(text);
+            }
+
+            wrapper.appendChild(avatar);
+            wrapper.appendChild(bubble);
+            container.appendChild(wrapper);
+            scrollToBottom();
+            return msgId;
+        }
+
+        function renderMarkdownWithCopy(markdownText) {
+            // Cấu hình marked an toàn
+            const rawHtml = marked.parse(markdownText, { breaks: true });
+            const tempDiv = document.createElement('div');
+            tempDiv.innerHTML = rawHtml;
+
+            // Thêm nút Copy cho từng khối code <pre>
+            tempDiv.querySelectorAll('pre').forEach((preBlock) => {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'relative group my-2';
+
+                const copyBtn = document.createElement('button');
+                copyBtn.className = 'absolute top-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-slate-700/90 hover:bg-slate-600 text-slate-200 text-[11px] font-sans font-medium transition opacity-90 hover:opacity-100';
+                copyBtn.textContent = 'Copy code';
+                copyBtn.setAttribute('onclick', 'copyCodeBlock(this)');
+
+                preBlock.parentNode.insertBefore(wrapper, preBlock);
+                wrapper.appendChild(preBlock);
+                wrapper.appendChild(copyBtn);
+            });
+
+            return tempDiv.innerHTML;
+        }
+
+        function copyCodeBlock(btn) {
+            const pre = btn.parentElement.querySelector('pre');
+            const codeText = pre ? pre.innerText : '';
+            const textarea = document.createElement('textarea');
+            textarea.value = codeText;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+
+            btn.textContent = 'Đã copy ✓';
+            setTimeout(() => { btn.textContent = 'Copy code'; }, 1800);
+        }
+
+        function scrollToBottom() {
+            const container = document.getElementById('chatContainer');
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function setupTextareaAutoResize() {
+            const textarea = document.getElementById('userInput');
+            textarea.addEventListener('input', function () {
+                this.style.height = 'auto';
+                this.style.height = Math.min(this.scrollHeight, 144) + 'px';
+            });
+            textarea.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    handleSendMessage();
+                }
+            });
+        }
+
+        // ==================== 5. GỌI GOOGLE GEMINI API CHÍNH THỨC ====================
+        async function handleSendMessage() {
+            if (isGenerating) return;
+
+            if (!hasValidApiKey()) {
+                toggleIpKeyModal(true);
+                showToast('Vui lòng nhập Google Gemini API Key để bắt đầu! 🔑');
+                return;
+            }
+
+            const inputEl = document.getElementById('userInput');
+            const text = inputEl.value.trim();
+            if (!text) return;
+
+            // Reset input
+            inputEl.value = '';
+            inputEl.style.height = 'auto';
+
+            // Hiển thị tin nhắn người dùng
+            appendMessage('user', text);
+            chatHistory.push({ role: 'user', parts: [{ text }] });
+
+            // Hiển thị trạng thái AI đang trả lời
+            isGenerating = true;
+            document.getElementById('sendBtn').disabled = true;
+            const loadingMsgId = appendMessage('ai', '', true);
+
+            try {
+                const apiKey = getSavedApiKey();
+                const replyText = await callGeminiEndpoint(apiKey, chatHistory, MODES_CONFIG[currentMode].systemPrompt);
+                const loadingEl = document.getElementById(loadingMsgId);
+                if (loadingEl) {
+                    const bubble = loadingEl.querySelector('.markdown-body');
+                    bubble.innerHTML = renderMarkdownWithCopy(replyText);
+                }
+                chatHistory.push({ role: 'model', parts: [{ text: replyText }] });
+                // Giới hạn lịch sử 12 lượt gần nhất để nhẹ máy, không lag
+                if (chatHistory.length > 24) {
+                    chatHistory = chatHistory.slice(-24);
+                }
+            } catch (error) {
+                // Xóa tin nhắn user vừa thêm khỏi history nếu gọi API thất bại để tránh lỗi thứ tự turn
+                chatHistory.pop();
+                const loadingEl = document.getElementById(loadingMsgId);
+                if (loadingEl) {
+                    const bubble = loadingEl.querySelector('.markdown-body');
+                    bubble.innerHTML = `
+                        <div class="space-y-1.5">
+                            <p class="text-rose-600 font-semibold">Không thể kết nối tới Gemini API 😢</p>
+                            <p class="text-xs text-slate-600"><strong>Chi tiết lỗi:</strong> ${error.message}</p>
+                            <p class="text-xs text-slate-500">Bạn hãy kiểm tra lại API Key trong nút <strong>Đổi API Key</strong> ở góc trên nhé!</p>
+                        </div>
+                    `;
+                }
+            } finally {
+                isGenerating = false;
+                updateApiStatusUI();
+                scrollToBottom();
+            }
+        }
+
+        function formatGeminiApiError(status, errorData) {
+            const rawMsg = errorData?.error?.message || '';
+            const lowerMsg = rawMsg.toLowerCase();
+
+            if (status === 400 && (lowerMsg.includes('api key not valid') || lowerMsg.includes('api_key_invalid'))) {
+                return 'API Key không hợp lệ hoặc bị sai ký tự. Vui lòng kiểm tra lại mã key.';
+            }
+            if (status === 403 || lowerMsg.includes('permission') || lowerMsg.includes('location') || lowerMsg.includes('region')) {
+                return 'API Key bị từ chối quyền truy cập hoặc bị giới hạn khu vực/IP.';
+            }
+            if (status === 429 || lowerMsg.includes('quota') || lowerMsg.includes('rate limit')) {
+                return 'API Key đã hết hạn mức miễn phí (Quota) hoặc gửi quá nhanh. Hãy thử lại sau ít phút hoặc đổi Key khác.';
+            }
+            if (status === 404) {
+                return 'Model AI tạm thời không khả dụng trên tài khoản này.';
+            }
+            return rawMsg || `Lỗi máy chủ Google Gemini (Mã ${status})`;
+        }
+
+        async function callGeminiEndpoint(apiKey, contents, systemInstructionText) {
+            // Ưu tiên gọi gemini-2.5-flash, nếu model báo 404/không hỗ trợ thì tự động fallback sang gemini-1.5-flash
+            const models = ['gemini-2.5-flash', 'gemini-1.5-flash'];
+            let lastError = null;
+
+            for (let mIndex = 0; mIndex < models.length; mIndex++) {
+                const modelName = models[mIndex];
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+                const payload = {
+                    contents: contents,
+                    systemInstruction: {
+                        parts: [{ text: systemInstructionText }]
+                    }
+                };
+
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    const data = await response.json().catch(() => ({}));
+
+                    if (!response.ok) {
+                        const friendlyError = formatGeminiApiError(response.status, data);
+                        // Nếu lỗi 404 (model không tồn tại trên key này) thì thử model dự phòng tiếp theo
+                        if (response.status === 404 && mIndex < models.length - 1) {
+                            lastError = new Error(friendlyError);
+                            continue;
+                        }
+                        throw new Error(friendlyError);
+                    }
+
+                    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (text) {
+                        return text;
+                    }
+
+                    const finishReason = data?.candidates?.[0]?.finishReason;
+                    if (finishReason === 'SAFETY') {
+                        throw new Error('Nội dung bị bộ lọc an toàn của Google từ chối phản hồi.');
+                    }
+                    throw new Error('Google Gemini trả về phản hồi trống.');
+                } catch (err) {
+                    lastError = err;
+                    // Nếu là lỗi mạng (Failed to fetch) thì báo rõ
+                    if (err.name === 'TypeError' && err.message.includes('fetch')) {
+                        lastError = new Error('Lỗi kết nối mạng hoặc trình duyệt đang chặn truy cập tới generativelanguage.googleapis.com.');
+                    }
+                    // Chỉ thử fallback sang model kế tiếp nếu chưa phải model cuối và lỗi do model (404)
+                    if (mIndex < models.length - 1 && err.message.includes('không khả dụng')) {
+                        continue;
+                    }
+                    break;
+                }
+            }
+
+            throw lastError || new Error('Không thể kết nối với Gemini API.');
+        }
+
+        // ==================== TIỆN ÍCH THÔNG BÁO TOAST ====================
+        function showToast(message) {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = 'px-4 py-2.5 rounded-2xl bg-slate-800/90 backdrop-blur-md text-white text-xs sm:text-sm font-medium shadow-lg msg-animate';
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 2600);
+        }
+    </script>
+</body>
+</html>
